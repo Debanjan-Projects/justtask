@@ -10,33 +10,36 @@ use Illuminate\Support\Facades\Auth;
 
 class AdminController extends Controller
 {
-    public function __construct()
-    {
-        // Extra safety (even if middleware exists)
-        $this->middleware('admin');
-    }
-
     // ===================== DASHBOARD =====================
     public function dashboard()
     {
-        return view('dashboard.admin', [
-            'totalUsers' => User::count(),
-            'totalMembers' => User::where('role', 'member')->count(),
-            'activeMemberships' => Membership::count(),
-        ]);
+        $totalUsers = User::count();
+        $totalMembers = User::where('role', 'member')->count();
+        $activeMemberships = Membership::count();
+
+        return view('dashboard.admin', compact('totalUsers', 'totalMembers', 'activeMemberships'));
     }
 
     // ===================== USERS MANAGEMENT =====================
-
     public function users()
     {
         $users = User::latest()->get();
-        return view('admin.users', compact('users'));
+
+        // Dashboard stats
+        $totalUsers = User::count();
+        $totalMembers = User::where('role', 'member')->count();
+        $activeMemberships = Membership::count();
+
+        return view('admin.users', compact('users', 'totalUsers', 'totalMembers', 'activeMemberships'));
     }
 
     public function createUser()
     {
-        return view('admin.create-user');
+        $totalUsers = User::count();
+        $totalMembers = User::where('role', 'member')->count();
+        $activeMemberships = Membership::count();
+
+        return view('admin.create-user', compact('totalUsers', 'totalMembers', 'activeMemberships'));
     }
 
     public function storeUser(Request $request)
@@ -65,7 +68,12 @@ class AdminController extends Controller
     public function editUser($id)
     {
         $user = User::findOrFail($id);
-        return view('admin.edit-user', compact('user'));
+
+        $totalUsers = User::count();
+        $totalMembers = User::where('role', 'member')->count();
+        $activeMemberships = Membership::count();
+
+        return view('admin.edit-user', compact('user', 'totalUsers', 'totalMembers', 'activeMemberships'));
     }
 
     public function updateUser(Request $request, $id)
@@ -95,16 +103,24 @@ class AdminController extends Controller
     }
 
     // ===================== MEMBERSHIP PLANS =====================
-
     public function membershipPlans()
     {
         $plans = Membership::latest()->get();
-        return view('admin.membership-plans', compact('plans'));
+
+        $totalUsers = User::count();
+        $totalMembers = User::where('role', 'member')->count();
+        $activeMemberships = Membership::count();
+
+        return view('admin.membership-plans', compact('plans', 'totalUsers', 'totalMembers', 'activeMemberships'));
     }
 
     public function createPlan()
     {
-        return view('admin.create-plan');
+        $totalUsers = User::count();
+        $totalMembers = User::where('role', 'member')->count();
+        $activeMemberships = Membership::count();
+
+        return view('admin.create-plan', compact('totalUsers', 'totalMembers', 'activeMemberships'));
     }
 
     public function storePlan(Request $request)
@@ -116,12 +132,7 @@ class AdminController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        Membership::create([
-            'name' => $request->name,
-            'price' => $request->price,
-            'duration_days' => $request->duration_days,
-            'description' => $request->description,
-        ]);
+        Membership::create($request->only('name', 'price', 'duration_days', 'description'));
 
         return redirect()->route('admin.membership')->with('success', 'Membership plan created!');
     }
@@ -129,7 +140,12 @@ class AdminController extends Controller
     public function editPlan($id)
     {
         $plan = Membership::findOrFail($id);
-        return view('admin.edit-plan', compact('plan'));
+
+        $totalUsers = User::count();
+        $totalMembers = User::where('role', 'member')->count();
+        $activeMemberships = Membership::count();
+
+        return view('admin.edit-plan', compact('plan', 'totalUsers', 'totalMembers', 'activeMemberships'));
     }
 
     public function updatePlan(Request $request, $id)
@@ -155,10 +171,15 @@ class AdminController extends Controller
     }
 
     // ===================== ADMIN PROFILE =====================
-
     public function profile()
     {
-        return view('admin.profile', ['admin' => Auth::user()]);
+        $admin = Auth::user();
+
+        $totalUsers = User::count();
+        $totalMembers = User::where('role', 'member')->count();
+        $activeMemberships = Membership::count();
+
+        return view('admin.profile', compact('admin', 'totalUsers', 'totalMembers', 'activeMemberships'));
     }
 
     public function updateProfile(Request $request)
@@ -178,12 +199,12 @@ class AdminController extends Controller
 
     public function changePassword(Request $request)
     {
+        $admin = Auth::user();
+
         $request->validate([
             'current_password' => 'required',
             'new_password' => 'required|min:6|confirmed',
         ]);
-
-        $admin = Auth::user();
 
         if (!Hash::check($request->current_password, $admin->password)) {
             return back()->withErrors(['current_password' => 'Incorrect current password']);

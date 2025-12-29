@@ -3,9 +3,10 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\MemberController;
 
-// Redirect root
-Route::get('/', fn () => redirect()->route('register'));
+// Root redirect
+Route::get('/', fn() => redirect()->route('register'));
 
 // ================= AUTH =================
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -14,27 +15,21 @@ Route::post('/register', [AuthController::class, 'register'])->name('register.po
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 
-Route::post('/logout', [AuthController::class, 'logout'])
-    ->middleware('auth')
-    ->name('logout');
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // ================= AUTHENTICATED =================
 Route::middleware('auth')->group(function () {
 
-    Route::get('/member/dashboard', fn () => view('dashboard.member'))
-        ->name('member.dashboard');
-
-    Route::get('/dashboard', fn () =>
-        auth()->user()->role === 'admin'
-            ? redirect()->route('admin.dashboard')
-            : redirect()->route('member.dashboard')
-    )->name('dashboard');
+    // ================= MEMBER =================
+    Route::prefix('member')->group(function () {
+        Route::get('/dashboard', [MemberController::class, 'dashboard'])->name('member.dashboard');
+        Route::get('/profile/edit', [MemberController::class, 'editProfile'])->name('member.profile.edit');
+        Route::post('/profile/update', [MemberController::class, 'updateProfile'])->name('member.profile.update');
+    });
 
     // ================= ADMIN =================
-    Route::middleware('admin')->prefix('admin')->group(function () {
-
-        Route::get('/dashboard', [AdminController::class, 'dashboard'])
-            ->name('admin.dashboard');
+    Route::prefix('admin')->middleware('admin')->group(function () {
+        Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
 
         // Users
         Route::prefix('users')->group(function () {
@@ -56,7 +51,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/{id}/delete', [AdminController::class, 'deletePlan'])->name('admin.membership.delete');
         });
 
-        // Profile
+        // Admin Profile
         Route::get('/profile', [AdminController::class, 'profile'])->name('admin.profile');
         Route::post('/profile/update', [AdminController::class, 'updateProfile'])->name('admin.updateProfile');
         Route::post('/profile/change-password', [AdminController::class, 'changePassword'])->name('admin.changePassword');
